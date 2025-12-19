@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QoL Improvement Dashboard</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+:root {
+  --bg-color: #f5f5f5;
+  --text-color: #333;
+  --card-bg: #fff;
+  --completed-bg: #e9e9e9;
+}
+[data-theme="dark"] {
+  --bg-color: #121212;
+  --text-color: #e0e0e0;
+  --card-bg: #1e1e1e;
+  --completed-bg: #2a2a2a;
+}
+body {
+  background-color: var(--bg-color);
+  color: var(--text-color);
+  font-family: Arial, sans-serif;
+  transition: background-color 0.5s ease, color 0.5s ease;
+}
+.card {
+  background-color: var(--card-bg);
+  transition: all 0.3s ease;
+}
+.completed {
+  text-decoration: line-through;
+  color: gray;
+  background-color: var(--completed-bg);
+}
+.dark-mode-toggle {
+  position: fixed;
+  top: 10px;
+  left: 10px;
+  z-index: 1000;
+}
+.progress-bar {
+    transition: width 0.5s ease, background-color 0.5s ease;
+}
+.btn {
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.btn:hover {
+    transform: scale(1.05);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+}
+.list-group-item.fade-in {
+  animation: fadeInSlide 0.5s ease forwards;
+}
+
+@keyframes fadeInSlide {
+  0% { opacity: 0; transform: translateX(-20px) scale(0.95); }
+  100% { opacity: 1; transform: translateX(0) scale(1); }
+}
+
+.list-group-item.fade-out {
+  animation: fadeOutSlide 0.5s ease forwards;
+}
+
+@keyframes fadeOutSlide {
+  0% { opacity: 1; transform: translateX(0) scale(1); }
+  100% { opacity: 0; transform: translateX(20px) scale(0.95); }
+}
+
+.fade-in {animation: fadeIn 0.5s ease;}
+.fade-out {animation: fadeOut 0.5s forwards;}
+@keyframes fadeIn {from{opacity:0;} to{opacity:1;}}
+@keyframes fadeOut {to{opacity:0; transform:translateX(-50px);}}
+.progress {height:20px;border-radius:10px;overflow:hidden;}
+.progress-bar {transition: width 0.5s ease, background-color 0.5s ease;}
+.goal-progress-text {font-weight:bold;margin-left:10px;min-width:40px;text-align:right;}
+.list-group-item span {color: black;}
+#todoList .list-group-item span {color: black;}
+#todoList .list-group-item.completed span {color: gray;}
+.tooltip-inner {max-width:200px;}
+</style>
+</head>
+<body data-theme="light">
+    
+<!-- Dark/Light Mode & User Dropdown -->
+<div class="d-flex justify-content-end mb-3 align-items-center">
+  <button class="btn btn-secondary mr-2 dark-mode-toggle" onclick="toggleDarkMode()">
+    <i class="fas fa-moon"></i>
+  </button>
+
+  <div class="dropdown mr-2">
+    <button class="btn btn-info dropdown-toggle" type="button" id="userDropdownBtn" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+      <i class="fas fa-user"></i> <span id="currentUser">User</span>
+    </button>
+    <div class="dropdown-menu dropdown-menu-right" id="userDropdownMenu">
+      <!-- User list populated dynamically -->
+    </div>
+  </div>
+
+  <button id="addUserBtn" class="btn btn-light">Add User</button>
+</div>
+
+<div class="container py-3">
+  <h1 class="text-center mb-2">QoL Improvement Dashboard</h1>
+  <h4 class="text-center mb-4" id="welcomeMsg"></h4>
+
+  <!-- Goal Analytics -->
+  <div class="card p-3 mb-3 fade-in">
+    <h5>📊 Goal Analytics</h5>
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <span>Total Goals: <b id="totalGoals">0</b></span>
+      <span>Completed: <b id="completedGoals">0</b></span>
+      <span>Average Progress: <b id="avgProgress">0%</b></span>
+    </div>
+    <div class="progress mb-2"><div class="progress-bar bg-info" id="avgProgressBar" style="width:0%"></div></div>
+  </div>
+
+  <!-- Goal Tracker -->
+  <section id="goal-tracker" class="mb-5">
+    <h2>🎯 Goal Tracker</h2>
+    <div class="card p-3 mb-3 fade-in">
+      <input type="text" id="goalInput" placeholder="Add a new goal" class="form-control mb-2">
+      <button id="addGoalBtn" class="btn btn-primary mb-3"><i class="fas fa-plus"></i> Add Goal</button>
+      <ul id="goalList" class="list-group"></ul>
+    </div>
+  </section>
+
+  <!-- To-Do List -->
+  <section id="todo-list" class="mb-5">
+    <h2>✅ To-Do List</h2>
+    <div class="card p-3 fade-in">
+      <input type="text" id="todoInput" placeholder="Add a task" class="form-control mb-2">
+      <input type="date" id="todoDue" class="form-control mb-2">
+      <button id="addTodoBtn" class="btn btn-success mb-3"><i class="fas fa-plus"></i> Add Task</button>
+      <div class="mb-2">
+        <button class="btn btn-outline-secondary btn-sm filter-btn active" data-filter="all">All</button>
+        <button class="btn btn-outline-secondary btn-sm filter-btn" data-filter="active">Active</button>
+        <button class="btn btn-outline-secondary btn-sm filter-btn" data-filter="completed">Completed</button>
+        <button class="btn btn-outline-secondary btn-sm filter-btn" data-filter="overdue">Overdue</button>
+      </div>
+      <ul id="todoList" class="list-group"></ul>
+    </div>
+  </section>
+
+  <!-- Password Manager -->
+  <section id="password-manager" class="mb-5">
+    <h2>🔒 Password Manager</h2>
+    <div class="card p-3 fade-in">
+      <input type="text" id="siteInput" placeholder="Website/Service" class="form-control mb-2">
+      <input type="text" id="usernameInput" placeholder="Username" class="form-control mb-2">
+      <input type="password" id="passwordInput" placeholder="Password" class="form-control mb-2">
+      <button id="addPasswordBtn" class="btn btn-warning mb-3"><i class="fas fa-plus"></i> Add Credential</button>
+      <input type="text" id="passwordSearch" placeholder="Search..." class="form-control mb-2">
+      <ul id="passwordList" class="list-group"></ul>
+    </div>
+  </section>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/jquery@3.6.1/dist/jquery.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+// -------------------- User Profiles --------------------
+let users = JSON.parse(localStorage.getItem("users")) || [];
+let userName = localStorage.getItem("userName") || (users[0] || "User");
+if (!users.includes(userName)) users.push(userName);
+localStorage.setItem("users", JSON.stringify(users));
+localStorage.setItem("userName", userName);
+
+document.getElementById("welcomeMsg").textContent = `Hello, ${userName}!`;
+document.getElementById("currentUser").textContent = userName;
+
+// Dark mode
+let savedTheme = localStorage.getItem("theme");
+if(savedTheme) document.body.dataset.theme = savedTheme;
+
+function toggleDarkMode() {
+  document.body.dataset.theme = document.body.dataset.theme === "light" ? "dark" : "light";
+  localStorage.setItem("theme", document.body.dataset.theme);
+}
+
+// User dropdown
+function populateUserDropdown() {
+  const menu = document.getElementById("userDropdownMenu");
+  menu.innerHTML = "";
+  users.forEach(user => {
+    const item = document.createElement("a");
+    item.className = "dropdown-item" + (user===userName?" active":"");
+    item.href="#";
+    item.textContent = user;
+    item.onclick = () => {
+      userName = user;
+      localStorage.setItem("userName", userName);
+      document.getElementById("currentUser").textContent = userName;
+      document.getElementById("welcomeMsg").textContent = `Hello, ${userName}!`;
+      loadData();
+      populateUserDropdown();
+    };
+    menu.appendChild(item);
+  });
+}
+
+document.getElementById("addUserBtn").addEventListener("click", () => {
+  const newUser = prompt("Enter new username:")?.trim();
+  if(!newUser) return alert("Username cannot be empty!");
+  if(!users.includes(newUser)) {
+    users.push(newUser);
+    localStorage.setItem("users", JSON.stringify(users));
+    userName = newUser;
+    localStorage.setItem("userName", userName);
+    document.getElementById("currentUser").textContent = userName;
+    document.getElementById("welcomeMsg").textContent = `Hello, ${userName}!`;
+    populateUserDropdown();
+    loadData();
+  } else alert("Username already exists!");
+});
+
+populateUserDropdown();
+
+// -------------------- Load all user-specific data --------------------
+function loadData() {
+  loadGoals();
+  loadTodos();
+  loadPasswords();
+}
+
+// -------------------- Goal Tracker --------------------
+let goals = [];
+function goalKey(){ return `goals_${userName}`; }
+
+function loadGoals(){ 
+    goals = JSON.parse(localStorage.getItem(goalKey())) || []; 
+    updateGoalList(); 
+}
+
+function updateGoalList() {
+    const goalList = document.getElementById("goalList");
+    goalList.innerHTML = "";
+
+    let total = goals.length;
+    let completedCount = 0;
+    let progressSum = 0;
+
+    goals.forEach((goalObj, index) => {
+        progressSum += goalObj.progress;
+        if (goalObj.progress >= 100) completedCount++;
+
+        const li = document.createElement("li");
+        li.className = "list-group-item fade-in mb-2";
+
+        if (goalObj.progress >= 100) li.classList.add("completed");
+
+        const goalText = document.createElement("span");
+        goalText.textContent = goalObj.text;
+        goalText.style.fontWeight = "bold";
+
+        const progressContainer = document.createElement("div");
+        progressContainer.className = "d-flex align-items-center mt-2";
+
+        const minusBtn = document.createElement("button");
+        minusBtn.className = "btn btn-sm btn-secondary mr-1";
+        minusBtn.textContent = "-";
+        minusBtn.onclick = () => {
+            goalObj.progress = Math.max(0, goalObj.progress - 5);
+            saveGoals();
+        };
+
+        const plusBtn = document.createElement("button");
+        plusBtn.className = "btn btn-sm btn-primary ml-1";
+        plusBtn.textContent = "+";
+        plusBtn.onclick = () => {
+            goalObj.progress = Math.min(100, goalObj.progress + 5);
+            saveGoals();
+        };
+
+        const progressBar = document.createElement("div");
+        progressBar.className = "progress flex-grow-1 mx-2";
+
+        const innerBar = document.createElement("div");
+        innerBar.className = "progress-bar";
+        innerBar.style.width = goalObj.progress + "%";
+        innerBar.style.backgroundColor = getProgressColor(goalObj.progress);
+
+        const progressText = document.createElement("span");
+        progressText.className = "goal-progress-text";
+        progressText.textContent = goalObj.progress + "%";
+
+        progressBar.appendChild(innerBar);
+        progressContainer.appendChild(minusBtn);
+        progressContainer.appendChild(progressBar);
+        progressContainer.appendChild(plusBtn);
+        progressContainer.appendChild(progressText);
+
+        const btnContainer = document.createElement("div");
+        btnContainer.className = "mt-2";
+
+        const editBtn = document.createElement("button");
+        editBtn.className = "btn btn-info btn-sm mr-1";
+        editBtn.textContent = "Edit";
+        editBtn.onclick = () => {
+            const newText = prompt("Edit goal:", goalObj.text);
+            if (newText && newText.trim()) {
+                goalObj.text = newText.trim();
+                saveGoals();
+            }
+        };
+        btnContainer.appendChild(editBtn);
+
+        const delBtn = document.createElement("button");
+        delBtn.className = "btn btn-danger btn-sm";
+        delBtn.textContent = "Delete";
+        delBtn.onclick = () => {
+            li.classList.add("fade-out");
+            setTimeout(() => {
+                goals.splice(index, 1);
+                saveGoals();
+            }, 500);
+        };
+        btnContainer.appendChild(delBtn);
+
+        li.appendChild(goalText);
+        li.appendChild(progressContainer);
+        li.appendChild(btnContainer);
+        goalList.appendChild(li);
+    });
+
+    // Goal Analytics
+    const totalElem = document.getElementById("totalGoals");
+    const completedElem = document.getElementById("completedGoals");
+    const avgElem = document.getElementById("avgProgress");
+    const avgBar = document.getElementById("avgProgressBar");
+
+    const avgProgress = total ? Math.round(progressSum / total) : 0;
+
+    totalElem.textContent = total;
+    completedElem.textContent = completedCount;
+    avgElem.textContent = avgProgress + "%";
+    avgBar.style.width = avgProgress + "%";
+}
+
+function getProgressColor(progress) {
+    if(progress <= 40) return "red";
+    if(progress <= 75) return "yellow";
+    return "green";
+}
+
+function saveGoals() {
+    localStorage.setItem(goalKey(), JSON.stringify(goals));
+    updateGoalList();
+}
+
+document.getElementById("addGoalBtn").addEventListener("click", () => {
+    const input = document.getElementById("goalInput");
+    if(input.value.trim()) {
+        goals.push({ text: input.value.trim(), progress: 0 });
+        input.value = "";
+        saveGoals();
+    }
+});
+
+// -------------------- To-Do List --------------------
+let todos=[];
+function todoKey(){ return `todos_${userName}`; }
+
+function loadTodos(){
+  todos = JSON.parse(localStorage.getItem(todoKey())) || [];
+  renderTodos(document.querySelector(".filter-btn.active")?.dataset.filter || "all");
+}
+
+function renderTodos(filter="all"){
+  const list=document.getElementById("todoList"); list.innerHTML="";
+  const today=new Date().toISOString().split("T")[0];
+
+  todos.forEach((todo,i)=>{
+    if(filter==="active"&&todo.completed) return;
+    if(filter==="completed"&&!todo.completed) return;
+    if(filter==="overdue"&&!todo.completed && todo.due && todo.due<today) {}
+    else if(filter==="overdue"&&(!todo.due||todo.completed)) return;
+
+    const li=document.createElement("li");
+    li.className="list-group-item d-flex justify-content-between align-items-center fade-in";
+    if(todo.completed) li.classList.add("completed");
+    if(!todo.completed && todo.due && todo.due<today) li.classList.add("bg-danger text-white");
+
+    const span=document.createElement("span");
+    span.textContent=todo.text + (todo.due?` (Due: ${todo.due})`:"");
+
+    const btnContainer=document.createElement("div");
+
+    const completeBtn=document.createElement("button");
+    completeBtn.className="btn btn-success btn-sm mr-1";
+    completeBtn.innerHTML=todo.completed?"Undo":"<i class='fas fa-check'></i>";
+    completeBtn.title="Complete";
+    completeBtn.onclick=()=>{ todo.completed=!todo.completed; saveTodos(); };
+
+    const editBtn=document.createElement("button");
+    editBtn.className="btn btn-info btn-sm mr-1";
+    editBtn.innerHTML='<i class="fas fa-pencil-alt"></i>';
+    editBtn.title="Edit";
+    editBtn.onclick=()=>{ const t=prompt("Edit task:",todo.text); if(t&&t.trim()){todo.text=t.trim(); saveTodos();} };
+
+    const delBtn=document.createElement("button");
+    delBtn.className="btn btn-danger btn-sm";
+    delBtn.innerHTML='<i class="fas fa-trash"></i>';
+    delBtn.title="Delete";
+    delBtn.onclick=()=>{ li.classList.add("fade-out"); setTimeout(()=>{todos.splice(i,1); saveTodos();},500); };
+
+    btnContainer.appendChild(completeBtn);
+    btnContainer.appendChild(editBtn);
+    btnContainer.appendChild(delBtn);
+
+    li.appendChild(span);
+    li.appendChild(btnContainer);
+    list.appendChild(li);
+  });
+}
+
+function saveTodos(){
+  localStorage.setItem(todoKey(),JSON.stringify(todos));
+  renderTodos(document.querySelector(".filter-btn.active")?.dataset.filter||"all");
+}
+
+document.getElementById("addTodoBtn").addEventListener("click",()=>{
+  const tInput=document.getElementById("todoInput").value.trim();
+  const dInput=document.getElementById("todoDue").value;
+  if(tInput){ todos.push({text:tInput,completed:false,due:dInput}); document.getElementById("todoInput").value=""; document.getElementById("todoDue").value=""; saveTodos();}
+});
+
+document.querySelectorAll(".filter-btn").forEach(btn=>{
+  btn.addEventListener("click",()=>{
+    document.querySelectorAll(".filter-btn").forEach(b=>b.classList.remove("active"));
+    btn.classList.add("active");
+    renderTodos(btn.dataset.filter);
+  });
+});
+
+// -------------------- Password Manager --------------------
+let passwordMap = new Map();
+function pwdKey(){ return `passwords_${userName}`; }
+
+function loadPasswords(){ 
+  passwordMap = new Map(JSON.parse(localStorage.getItem(pwdKey())) || []);
+  renderPasswords(); 
+}
+
+function renderPasswords(filter=""){
+  const list=document.getElementById("passwordList"); list.innerHTML="";
+  for(let [site,{username,password}] of passwordMap){
+    if(!site.toLowerCase().includes(filter.toLowerCase())) continue;
+    const li=document.createElement("li"); li.className="list-group-item d-flex justify-content-between align-items-center fade-in";
+    const span=document.createElement("span");
+    span.innerHTML=`<strong>${site}</strong> - ${username} / <span class="masked">${"*".repeat(password.length)}</span>`;
+    
+    const btnContainer=document.createElement("div");
+
+    const toggleBtn=document.createElement("button");
+    toggleBtn.className="btn btn-secondary btn-sm mr-1";
+    toggleBtn.innerHTML='<i class="fas fa-eye"></i>';
+    toggleBtn.title="Show/Hide";
+    toggleBtn.onclick=()=>{ 
+      const s=span.querySelector(".masked");
+      s.textContent=s.textContent.startsWith("*")?password:"*".repeat(password.length);
+    };
+
+    const copyBtn=document.createElement("button");
+    copyBtn.className="btn btn-primary btn-sm mr-1";
+    copyBtn.innerHTML='<i class="fas fa-copy"></i>';
+    copyBtn.title="Copy";
+    copyBtn.onclick=()=>{ navigator.clipboard.writeText(password); alert("Copied!"); };
+
+    const editBtn=document.createElement("button");
+    editBtn.className="btn btn-info btn-sm mr-1";
+    editBtn.innerHTML='<i class="fas fa-pencil-alt"></i>';
+    editBtn.title="Edit";
+    editBtn.onclick=()=>{ 
+      const u=prompt("Edit username:",username);
+      const p=prompt("Edit password:",password);
+      if((u&&u.trim())||(p&&p.trim())){
+        passwordMap.set(site,{username:u.trim()||username,password:p.trim()||password});
+        savePasswords();
+      }
+    };
+
+    const delBtn=document.createElement("button");
+    delBtn.className="btn btn-danger btn-sm";
+    delBtn.innerHTML='<i class="fas fa-trash"></i>';
+    delBtn.title="Delete";
+    delBtn.onclick=()=>{ li.classList.add("fade-out"); setTimeout(()=>{ passwordMap.delete(site); savePasswords(); },500); };
+
+    btnContainer.appendChild(toggleBtn);
+    btnContainer.appendChild(copyBtn);
+    btnContainer.appendChild(editBtn);
+    btnContainer.appendChild(delBtn);
+
+    li.appendChild(span);
+    li.appendChild(btnContainer);
+    list.appendChild(li);
+  }
+}
+
+function savePasswords(){ 
+  localStorage.setItem(pwdKey(),JSON.stringify([...passwordMap]));
+  renderPasswords(document.getElementById("passwordSearch").value);
+}
+
+document.getElementById("addPasswordBtn").addEventListener("click",()=>{
+  const s=document.getElementById("siteInput").value.trim();
+  const u=document.getElementById("usernameInput").value.trim();
+  const p=document.getElementById("passwordInput").value.trim();
+  if(!s||!u||!p) return;
+  passwordMap.set(s,{username:u,password:p});
+  document.getElementById("siteInput").value="";
+  document.getElementById("usernameInput").value="";
+  document.getElementById("passwordInput").value="";
+  savePasswords();
+});
+
+document.getElementById("passwordSearch").addEventListener("input",()=>{ renderPasswords(document.getElementById("passwordSearch").value); });
+
+// -------------------- Initialize --------------------
+loadData();
+
+
+</script>
+</body>
+</html>
